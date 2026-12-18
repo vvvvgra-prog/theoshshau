@@ -1248,7 +1248,7 @@ async def handle_build_section(q, context, parts):
             reply_markup=caption_step_kb(),
         )
 
-    elif action == "redownload":
+        elif action == "redownload":
         if len(parts) < 3:
             await _safe_edit(q, "⚠️ پارامتر نامعتبر", reply_markup=back_home_kb())
             return
@@ -1261,7 +1261,7 @@ async def handle_build_section(q, context, parts):
                 disable_web_page_preview=True,
             )
             return
-                caption = f"📦 <b>{esc(fn)}</b>\n📏 {len(blob) // 1024} KB"
+        caption = f"📦 <b>{esc(fn)}</b>\n📏 {len(blob) // 1024} KB"
         try:
             await q.message.reply_document(
                 document=io.BytesIO(blob),
