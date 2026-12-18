@@ -463,4 +463,172 @@ var labelRegex = regexp.MustCompile(`android:label="[^"]*"`)
 func replaceLabel(content, appName string) string {
 	escaped := escapeXML(appName)
 	if labelRegex.MatchString(content) {
-		return labelRegex.ReplaceAllString(content, `android:
+		return labelRegex.ReplaceAllString(content, `android:label="`+escaped+`"`)
+	}
+	return strings.Replace(content, "<application", `<application android:label="`+escaped+`"`, 1)
+}
+
+func attrValue(content, attr string) string {
+	re := regexp.MustCompile(regexp.QuoteMeta(attr) + `="([^"]*)"`)
+	m := re.FindStringSubmatch(content)
+	if len(m) >= 2 {
+		return m[1]
+	}
+	return ""
+}
+
+func escapeXML(s string) string {
+	r := strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "'", "&apos;")
+	return r.Replace(s)
+}
+
+// ==================== Icon Apply ====================
+
+func applyIcon(workDir, iconSrc string) error {
+	data, err := os.ReadFile(iconSrc)
+	if err != nil {
+		return err
+	}
+	if len(data) < 8 || data[0] != 0x89 || data[1] != 0x50 {
+		return fmt.Errorf("icon must be PNG")
+	}
+
+	iconName := "ic_launcher"
+	if man, err := os.ReadFile(filepath.Join(workDir, "AndroidManifest.xml")); err == nil {
+		if v := attrValue(string(man), "android:icon"); v != "" {
+			if i := strings.LastIndex(v, "/"); i != -1 {
+				iconName = v[i+1:]
+			} else {
+				iconName = v
+			}
+		}
+	}
+
+	replaced := 0
+	resDir := filepath.Join(workDir, "res")
+	_ = filepath.Walk(resDir, func(path string, info os.FileInfo, err error) error {
+		if err != nil || info.IsDir() {
+			return nil
+		}
+		base := strings.TrimSuffix(info.Name(), filepath.Ext(info.Name()))
+		ext := strings.ToLower(filepath.Ext(info.Name()))
+
+		// پسوند xml (adaptive-icon) را حفظ کن
+		if ext == ".xml" {
+			return nil
+		}
+
+		// تطبیق نام
+		match := base == iconName ||
+			base == iconName+"_round" ||
+			base == "icon" ||
+			base == "ic_launcher" ||
+			base == "ic_launcher_round" ||
+			strings.HasPrefix(base, "ic_launcher_foreground") ||
+			strings.HasPrefix(base, "ic_launcher_background") ||
+			strings.HasPrefix(base, "ic_launcher_monochrome")
+
+		if !match {
+			return nil
+		}
+
+		switch ext {
+		case ".png":
+			if os.WriteFile(path, data, 0644) == nil {
+				replaced++
+			}
+		case ".webp", ".jpg", ".jpeg":
+			os.Remove(path)
+			if os.WriteFile(strings.TrimSuffix(path, filepath.Ext(path))+".png", data, 0644) == nil {
+				replaced++
+			}
+		}
+		return nil
+	})
+
+	if replaced == 0 {
+		dst := filepath.Join(resDir, "drawable", "icon.png")
+		if err := os.MkdirAll(filepath.Dir(dst), 0755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(dst, data, 0644); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// ==================== Server Config Injection ====================
+
+func injectServerConfig(workDir, serverURL string) error {
+	assetsDir := filepath.Join(workDir, "assets")
+	if err := os.MkdirAll(assetsDir, 0755); err != nil {
+		return err
+	}
+	deviceSecret := ""
+	if Cfg != nil {
+		deviceSecret = Cfg.DeviceSecret
+	}
+	data := map[string]string{
+		"server_url":    serverURL,
+		"device_secret": deviceSecret,
+	}
+	jsonData, _ := json.MarshalIndent(data, "", "  ")
+	jsonPath := filepath.Join(assetsDir, "server_config.json")
+	return os.WriteFile(jsonPath, jsonData, 0644)
+}
+
+// ==================== Signing ====================
+
+func signAPK(in, out string) (string, error) {
+	ksPath := filepath.Join(keystoreDir, keystoreFile)
+	if _, err := os.Stat(ksPath); err != nil {
+		return "", fmt.Errorf("keystore missing: %v", err)
+	}
+	pass := getKeystorePass()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+
+	if _, err := exec.LookPath("apksigner"); err == nil {
+		cmd := exec.CommandContext(ctx, "apksigner", "sign",
+			"--ks", ksPath,
+			"--ks-pass", "pass:"+pass,
+			"--key-pass", "pass:"+pass,
+			"--ks-key-alias", keystoreAlias,
+			"--v1-signing-enabled", "true",
+			"--v2-signing-enabled", "true",
+			"--v3-signing-enabled", "true",
+			"--out", out, in,
+		)
+		if o, err := cmd.CombinedOutput(); err != nil {
+			return "", fmt.Errorf("apksigner: %s", tail(string(o), 600))
+		}
+		if o, err := exec.CommandContext(ctx, "apksigner", "verify", out).CombinedOutput(); err != nil {
+			return "", fmt.Errorf("verify: %s", tail(string(o), 400))
+		}
+		return "apksigner", nil
+	}
+
+	// fallback: jarsigner
+	cmd := exec.CommandContext(ctx, "jarsigner", "-sigalg", "SHA256withRSA", "-digestalg", "SHA-256",
+		"-keystore", ksPath, "-storepass", pass, "-keypass", pass,
+		in, keystoreAlias)
+	if o, err := cmd.CombinedOutput(); err != nil {
+		return "", fmt.Errorf("jarsigner: %s", tail(string(o), 600))
+	}
+	if err := os.Rename(in, out); err != nil {
+		return "", err
+	}
+	return "jarsigner", nil
+}
+
+// ==================== Utilities ====================
+
+func tail(s string, n int) string {
+	s = strings.TrimSpace(s)
+	if len(s) <= n {
+		return s
+	}
+	return "..." + s[len(s)-n:]
+}
