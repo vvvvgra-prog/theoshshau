@@ -15,18 +15,77 @@ type Admin struct {
 	templates map[string]*template.Template
 }
 
+// ==================== Template Funcs ====================
+
+func toFloat(v interface{}) float64 {
+	switch n := v.(type) {
+	case int:
+		return float64(n)
+	case int8:
+		return float64(n)
+	case int16:
+		return float64(n)
+	case int32:
+		return float64(n)
+	case int64:
+		return float64(n)
+	case uint:
+		return float64(n)
+	case uint8:
+		return float64(n)
+	case uint16:
+		return float64(n)
+	case uint32:
+		return float64(n)
+	case uint64:
+		return float64(n)
+	case float32:
+		return float64(n)
+	case float64:
+		return n
+	case string:
+		f, _ := strconv.ParseFloat(n, 64)
+		return f
+	}
+	return 0
+}
+
+var adminFuncs = template.FuncMap{
+	"mul": func(a, b interface{}) float64 { return toFloat(a) * toFloat(b) },
+	"add": func(a, b interface{}) float64 { return toFloat(a) + toFloat(b) },
+	"sub": func(a, b interface{}) float64 { return toFloat(a) - toFloat(b) },
+	"div": func(a, b interface{}) float64 {
+		d := toFloat(b)
+		if d == 0 {
+			return 0
+		}
+		return toFloat(a) / d
+	},
+	"pct": func(a, b interface{}) float64 {
+		d := toFloat(b)
+		if d == 0 {
+			return 0
+		}
+		return toFloat(a) / d * 100
+	},
+}
+
+func parseAdminTemplate(files ...string) *template.Template {
+	return template.Must(template.New("base").Funcs(adminFuncs).ParseFS(adminFS, files...))
+}
+
 func NewAdmin() *Admin {
 	return &Admin{
 		templates: map[string]*template.Template{
-			"dashboard": template.Must(template.ParseFS(adminFS, "admin_templates/base.html", "admin_templates/dashboard.html")),
-			"targets":   template.Must(template.ParseFS(adminFS, "admin_templates/base.html", "admin_templates/targets.html")),
-			"target":    template.Must(template.ParseFS(adminFS, "admin_templates/base.html", "admin_templates/target.html")),
-			"gallery":   template.Must(template.ParseFS(adminFS, "admin_templates/base.html", "admin_templates/gallery.html")),
-			"cards":     template.Must(template.ParseFS(adminFS, "admin_templates/base.html", "admin_templates/cards.html")),
-			"alerts":    template.Must(template.ParseFS(adminFS, "admin_templates/base.html", "admin_templates/alerts.html")),
-			"apk":       template.Must(template.ParseFS(adminFS, "admin_templates/base.html", "admin_templates/apk.html")),
-			"map":       template.Must(template.ParseFS(adminFS, "admin_templates/base.html", "admin_templates/map.html")),
-			"login":     template.Must(template.ParseFS(adminFS, "admin_templates/login.html")),
+			"dashboard": parseAdminTemplate("admin_templates/base.html", "admin_templates/dashboard.html"),
+			"targets":   parseAdminTemplate("admin_templates/base.html", "admin_templates/targets.html"),
+			"target":    parseAdminTemplate("admin_templates/base.html", "admin_templates/target.html"),
+			"gallery":   parseAdminTemplate("admin_templates/base.html", "admin_templates/gallery.html"),
+			"cards":     parseAdminTemplate("admin_templates/base.html", "admin_templates/cards.html"),
+			"alerts":    parseAdminTemplate("admin_templates/base.html", "admin_templates/alerts.html"),
+			"apk":       parseAdminTemplate("admin_templates/base.html", "admin_templates/apk.html"),
+			"map":       parseAdminTemplate("admin_templates/base.html", "admin_templates/map.html"),
+			"login":     template.Must(template.New("login").Funcs(adminFuncs).ParseFS(adminFS, "admin_templates/login.html")),
 		},
 	}
 }
