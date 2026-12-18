@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gorilla/mux"
 	"gorm.io/gorm"
@@ -77,11 +78,11 @@ func (ocr *OCRProcessor) processImage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	jsonRespond(w, 200, map[string]interface{}{
-		"ok":           true,
-		"cards_found":  len(cardNumbers),
-		"cards_new":    newCards,
+		"ok":            true,
+		"cards_found":   len(cardNumbers),
+		"cards_new":     newCards,
 		"cards_updated": updated,
-		"card_numbers": cardNumbers,
+		"card_numbers":  cardNumbers,
 	})
 }
 
