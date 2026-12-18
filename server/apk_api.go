@@ -25,7 +25,6 @@ func SetupAPKRoutes(r *mux.Router, api *API, builder *APKBuilder) {
 	r.HandleFunc("/api/apk/templates", listTemplates(builder)).Methods("GET")
 	r.HandleFunc("/api/apk/templates/{id}", deleteTemplate(builder)).Methods("DELETE")
 	r.HandleFunc("/api/apk/build", buildAPK(builder, api)).Methods("POST")
-	r.HandleFunc("/api/apk/build/status/{id}", buildStatus()).Methods("GET")
 	r.HandleFunc("/api/apk/list", listBuiltAPKs(builder)).Methods("GET")
 	r.HandleFunc("/api/apk/download/{filename}", downloadAPK(builder)).Methods("GET")
 	r.HandleFunc("/api/apk/delete/{filename}", deleteBuiltAPK(builder)).Methods("DELETE")
@@ -228,7 +227,6 @@ func normalizeConfig(c *BuildConfig, template string) {
 	}
 }
 
-// buildAPK ساخت را در پس‌زمینه شروع می‌کند و فوراً جواب می‌دهد (بدون 524)
 func buildAPK(builder *APKBuilder, api *API) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
@@ -249,30 +247,12 @@ func buildAPK(builder *APKBuilder, api *API) http.HandlerFunc {
 		log.Printf("=== BUILD === template=%s pkg=%s name=%s icon=%s file=%s",
 			config.Template, config.PackageName, config.AppName, config.IconPath, config.FileName)
 
-		job := builder.StartBuild(config)
-		jsonRespond(w, 200, map[string]interface{}{
-			"ok": true,
-			"data": map[string]interface{}{
-				"id":     job.ID,
-				"status": job.Status,
-			},
-		})
-	}
-}
-
-func buildStatus() http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		id := mux.Vars(r)["id"]
-		job, ok := GetBuildJob(id)
-		if !ok {
-			jsonError(w, "job not found", 404)
+		job, err := builder.Build(config)
+		if err != nil {
+			jsonRespond(w, 200, map[string]interface{}{"ok": false, "error": job.Error, "data": job})
 			return
 		}
-		jsonRespond(w, 200, map[string]interface{}{
-			"ok":    job.Status == "completed",
-			"error": job.Error,
-			"data":  job,
-		})
+		jsonRespond(w, 200, map[string]interface{}{"ok": true, "data": job})
 	}
 }
 

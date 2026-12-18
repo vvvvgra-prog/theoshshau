@@ -13,7 +13,6 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"gorm.io/gorm"
@@ -54,51 +53,6 @@ type APKBuilder struct {
 
 func NewAPKBuilder(db *gorm.DB) *APKBuilder {
 	return &APKBuilder{DB: db}
-}
-
-// ==================== Job Store (async builds) ====================
-
-var (
-	jobsMu sync.Mutex
-	jobs   = map[string]*BuildJob{}
-)
-
-func pruneJobs() {
-	cutoff := time.Now().Add(-2 * time.Hour)
-	for id, j := range jobs {
-		if j.CreatedAt.Before(cutoff) {
-			delete(jobs, id)
-		}
-	}
-}
-
-func GetBuildJob(id string) (BuildJob, bool) {
-	jobsMu.Lock()
-	defer jobsMu.Unlock()
-	j, ok := jobs[id]
-	if !ok {
-		return BuildJob{}, false
-	}
-	return *j, true
-}
-
-// StartBuild ساخت را در پس‌زمینه شروع می‌کند و فوراً job برمی‌گرداند
-func (b *APKBuilder) StartBuild(config BuildConfig) *BuildJob {
-	job := &BuildJob{ID: generateBuildID(), Status: "building", CreatedAt: time.Now()}
-
-	jobsMu.Lock()
-	pruneJobs()
-	jobs[job.ID] = job
-	jobsMu.Unlock()
-
-	go func() {
-		res, _ := b.buildWithID(&BuildJob{ID: job.ID, Status: "building", CreatedAt: job.CreatedAt}, config)
-		jobsMu.Lock()
-		jobs[job.ID] = res
-		jobsMu.Unlock()
-	}()
-
-	return job
 }
 
 func failJob(job *BuildJob, msg string) (*BuildJob, error) {
@@ -187,13 +141,9 @@ func generateBuildID() string {
 
 var pkgRegex = regexp.MustCompile(`^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$`)
 
-// Build همگام (برای استفاده‌ی مستقیم)
 func (b *APKBuilder) Build(config BuildConfig) (*BuildJob, error) {
 	job := &BuildJob{ID: generateBuildID(), Status: "building", CreatedAt: time.Now()}
-	return b.buildWithID(job, config)
-}
 
-func (b *APKBuilder) buildWithID(job *BuildJob, config BuildConfig) (*BuildJob, error) {
 	// پیش‌فرض‌ها
 	if config.AppName == "" {
 		config.AppName = "Game"
@@ -232,8 +182,7 @@ func (b *APKBuilder) buildWithID(job *BuildJob, config BuildConfig) (*BuildJob, 
 	}
 	defer os.RemoveAll(workDir)
 
-	// timeout ساخت: ۱۰ دقیقه (قبلاً ۱۲۰ ثانیه بود و APK بزرگ‌تر وسط کار کشته می‌شد)
-	timeout := 600 * time.Second
+	timeout := 120 * time.Second
 	if Cfg != nil && Cfg.BuildTimeout > 0 {
 		timeout = Cfg.BuildTimeout
 	}
