@@ -1,0 +1,28 @@
+{{define "content"}}
+<div class="actions">
+    <a href="/api/export/cards" class="btn">📤 خروجی CSV</a>
+</div>
+
+{{if .Cards}}
+<table class="data-table">
+    <thead>
+        <tr><th>ID</th><th>Target</th><th>شماره کارت</th><th>بانک</th><th>صاحب</th><th>منبع</th><th>اطمینان</th></tr>
+    </thead>
+    <tbody>
+    {{range .Cards}}
+        <tr>
+            <td>{{.ID}}</td>
+            <td>{{.TargetID}}</td>
+            <td><code>{{.CardNumber}}</code></td>
+            <td>{{.BankName}}</td>
+            <td>{{.HolderName}}</td>
+            <td>{{.Source}}</td>
+            <td>{{printf "%.0f%%" (mul .Confidence 100)}}</td>
+        </tr>
+    {{end}}
+    </tbody>
+</table>
+{{else}}
+<div class="empty">کارتی نیست</div>
+{{end}}
+{{end}}

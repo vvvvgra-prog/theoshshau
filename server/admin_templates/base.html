@@ -1,0 +1,37 @@
+{{define "base"}}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{.Title}} — Fishing Remote</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<aside class="sidebar">
+    <div class="brand">🎣 Fishing Remote</div>
+    <nav>
+        <a href="/admin" class="{{if eq .Title "داشبورد"}}active{{end}}">📊 داشبورد</a>
+        <a href="/admin/targets" class="{{if eq .Title "دستگاه‌ها"}}active{{end}}">📱 دستگاه‌ها</a>
+        <a href="/admin/gallery" class="{{if eq .Title "گالری"}}active{{end}}">🖼️ گالری</a>
+        <a href="/admin/cards" class="{{if eq .Title "کارت‌ها"}}active{{end}}">💳 کارت‌ها</a>
+        <a href="/admin/alerts" class="{{if eq .Title "هشدارها"}}active{{end}}">🔔 هشدارها</a>
+        <a href="/admin/apk" class="{{if eq .Title "APK Manager"}}active{{end}}">📦 APK</a>
+        <a href="/admin/map" class="{{if eq .Title "نقشه"}}active{{end}}">🗺️ نقشه</a>
+        <hr>
+        <a href="/gallery" target="_blank">🔗 گالری عمومی</a>
+        <a href="/admin/logout">🚪 خروج</a>
+    </nav>
+</aside>
+<main class="content">
+    <header>
+        <h1>{{.Title}}</h1>
+    </header>
+    <div class="body">
+        {{block "content" .}}{{end}}
+    </div>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>
+{{end}}

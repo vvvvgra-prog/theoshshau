@@ -1,0 +1,50 @@
+{{define "content"}}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<div id="map" style="height:600px;border-radius:12px;"></div>
+
+<script>
+const map = L.map('map').setView([35.6892, 51.3890], 6);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap',
+    maxZoom: 19,
+}).addTo(map);
+
+const targets = [
+    {{range .Targets}}
+    {
+        id: {{.ID}},
+        name: "{{.DeviceName}}",
+        status: "{{.Status}}",
+        lat: {{.Latitude}},
+        lng: {{.Longitude}},
+        battery: {{.BatteryLevel}},
+        lastSeen: "{{.LastSeen}}"
+    },
+    {{end}}
+];
+
+targets.forEach(t => {
+    const color = t.status === 'online' ? 'green' : 'red';
+    const icon = L.divIcon({
+        html: `<div style="background:${color};width:16px;height:16px;border-radius:50%;border:2px solid white;box-shadow:0 0 4px rgba(0,0,0,0.4);"></div>`,
+        iconSize: [20, 20],
+        iconAnchor: [10, 10],
+    });
+    const marker = L.marker([t.lat, t.lng], {icon}).addTo(map);
+    marker.bindPopup(`
+        <strong>${t.name}</strong><br>
+        وضعیت: ${t.status === 'online' ? '🟢 آنلاین' : '🔴 آفلاین'}<br>
+        باتری: ${t.battery}%<br>
+        آخرین: ${t.lastSeen}<br>
+        <a href="/admin/targets/${t.id}">جزئیات</a>
+    `);
+});
+
+if(targets.length > 0){
+    const group = new L.FeatureGroup(targets.map(t => L.marker([t.lat, t.lng])));
+    map.fitBounds(group.getBounds().pad(0.1));
+}
+</script>
+{{end}}

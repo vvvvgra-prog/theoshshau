@@ -1,0 +1,31 @@
+{{define "content"}}
+<div class="actions">
+    <button class="btn" onclick="markAllRead()">✅ همه را خوانده‌شده علامت بزن</button>
+    <a href="/admin/alerts" class="btn">🔄 بروزرسانی</a>
+</div>
+
+{{if .Alerts}}
+<div class="alert-list">
+    {{range .Alerts}}
+    <div class="alert-item {{if not .Sent}}unread{{end}}">
+        <div class="alert-header">
+            <strong>{{.Title}}</strong>
+            <span class="alert-type">{{.Type}}</span>
+            <span class="alert-time">{{.CreatedAt.Format "2006-01-02 15:04:05"}}</span>
+        </div>
+        <div class="alert-msg">{{.Message}}</div>
+        {{if .TargetID}}<div class="alert-target">Target #{{.TargetID}}</div>{{end}}
+    </div>
+    {{end}}
+</div>
+{{else}}
+<div class="empty">هشداری نیست</div>
+{{end}}
+
+<script>
+async function markAllRead(){
+    const res = await fetch('/api/alerts/mark-read', {method:'POST'});
+    if(res.ok) location.reload();
+}
+</script>
+{{end}}

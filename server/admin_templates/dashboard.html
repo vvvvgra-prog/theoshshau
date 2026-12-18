@@ -1,0 +1,63 @@
+{{define "content"}}
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon">📱</div>
+        <div class="stat-info">
+            <div class="stat-label">کل دستگاه‌ها</div>
+            <div class="stat-value">{{.Stats.TotalTargets}}</div>
+        </div>
+    </div>
+    <div class="stat-card online">
+        <div class="stat-icon">🟢</div>
+        <div class="stat-info">
+            <div class="stat-label">آنلاین</div>
+            <div class="stat-value">{{.Stats.OnlineTargets}}</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">💰</div>
+        <div class="stat-info">
+            <div class="stat-label">موجودی کل</div>
+            <div class="stat-value">{{.Stats.TotalBalance}}</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">📩</div>
+        <div class="stat-info">
+            <div class="stat-label">پیام‌ها</div>
+            <div class="stat-value">{{.Stats.TotalMessages}}</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">💳</div>
+        <div class="stat-info">
+            <div class="stat-label">کارت‌ها</div>
+            <div class="stat-value">{{.Stats.TotalCards}}</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">🖼️</div>
+        <div class="stat-info">
+            <div class="stat-label">گالری</div>
+            <div class="stat-value">{{.Stats.TotalGallery}}</div>
+        </div>
+    </div>
+</div>
+
+<div class="section">
+    <h2>🔔 آخرین هشدارها</h2>
+    {{if .Alerts}}
+    <div class="alert-list">
+        {{range .Alerts}}
+        <div class="alert-item">
+            <div class="alert-title">{{.Title}}</div>
+            <div class="alert-msg">{{.Message}}</div>
+            <div class="alert-time">{{.CreatedAt.Format "2006-01-02 15:04:05"}}</div>
+        </div>
+        {{end}}
+    </div>
+    {{else}}
+    <div class="empty">هیچ هشداری نیست</div>
+    {{end}}
+</div>
+{{end}}

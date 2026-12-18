@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>ورود — Fishing Remote</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+body{display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0}
+.login-box{background:#1a1a3e;padding:40px;border-radius:12px;min-width:320px}
+.login-box h1{margin:0 0 24px;text-align:center}
+.login-box input{width:100%;padding:12px;margin-bottom:12px;border-radius:8px;border:1px solid #333;background:#0f0f23;color:#fff;font-size:14px;box-sizing:border-box}
+.login-box button{width:100%;padding:12px;border-radius:8px;border:none;background:#2d2d6e;color:#fff;cursor:pointer;font-size:15px}
+.login-box button:hover{background:#3d3d8e}
+.error{color:#ff6b35;text-align:center;margin-bottom:12px}
+</style>
+</head>
+<body>
+<div class="login-box">
+    <h1>🎣 Fishing Remote</h1>
+    {{if .Error}}<div class="error">نام کاربری یا رمز اشتباه است</div>{{end}}
+    <form method="POST" action="/admin/login">
+        <input type="text" name="user" placeholder="نام کاربری" required autofocus>
+        <input type="password" name="pass" placeholder="رمز عبور" required>
+        <button type="submit">ورود</button>
+    </form>
+</div>
+</body>
+</html>

@@ -1,0 +1,57 @@
+{{define "content"}}
+<div class="apk-section">
+    <h2>📋 قالب‌ها ({{len .Templates}})</h2>
+    {{if .Templates}}
+    <table class="data-table">
+        <thead><tr><th>ID</th><th>نام</th><th>حجم</th><th>تاریخ</th><th></th></tr></thead>
+        <tbody>
+        {{range .Templates}}
+            <tr>
+                <td>{{.ID}}</td>
+                <td>{{.Name}}</td>
+                <td>{{.FileSize}} bytes</td>
+                <td>{{.CreatedAt.Format "2006-01-02 15:04"}}</td>
+                <td>
+                    <button class="btn small danger" onclick="deleteTemplate({{.ID}})">🗑️</button>
+                </td>
+            </tr>
+        {{end}}
+        </tbody>
+    </table>
+    {{else}}
+    <div class="empty">قالبی نیست</div>
+    {{end}}
+</div>
+
+<div class="apk-section">
+    <h2>📦 APKهای ساخته‌شده ({{len .APKs}})</h2>
+    {{if .APKs}}
+    <table class="data-table">
+        <thead><tr><th>ID</th><th>نام فایل</th><th>نسخه</th><th>پکیج</th><th>حجم</th><th>تاریخ</th><th></th></tr></thead>
+        <tbody>
+        {{range .APKs}}
+            <tr>
+                <td>{{.ID}}</td>
+                <td><code>{{.FileName}}</code></td>
+                <td>{{.VersionName}} ({{.VersionCode}})</td>
+                <td><code>{{.PackageName}}</code></td>
+                <td>{{.FileSize}} bytes</td>
+                <td>{{.CreatedAt.Format "2006-01-02 15:04"}}</td>
+                <td><a href="/api/apk/download/{{.FileName}}" class="btn small">⬇️</a></td>
+            </tr>
+        {{end}}
+        </tbody>
+    </table>
+    {{else}}
+    <div class="empty">APKی ساخته نشده</div>
+    {{end}}
+</div>
+
+<script>
+async function deleteTemplate(id){
+    if(!confirm('حذف قالب؟')) return;
+    const res = await fetch('/api/apk/templates/' + id, {method:'DELETE'});
+    if(res.ok) location.reload();
+}
+</script>
+{{end}}

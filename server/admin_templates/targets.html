@@ -1,0 +1,45 @@
+{{define "content"}}
+<div class="actions">
+    <a href="/admin/targets" class="btn">🔄 بروزرسانی</a>
+</div>
+<div class="table-wrap">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>نام</th>
+                <th>وضعیت</th>
+                <th>مدل</th>
+                <th>باتری</th>
+                <th>موجودی</th>
+                <th>IP</th>
+                <th>آخرین</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        {{range .Targets}}
+            <tr>
+                <td>{{.ID}}</td>
+                <td><strong>{{.DeviceName}}</strong></td>
+                <td>
+                    {{if eq .Status "online"}}
+                    <span class="badge online">🟢 آنلاین</span>
+                    {{else}}
+                    <span class="badge offline">🔴 آفلاین</span>
+                    {{end}}
+                </td>
+                <td>{{.Manufacturer}} {{.Model}}</td>
+                <td>{{.BatteryLevel}}%{{if .IsCharging}} ⚡{{end}}</td>
+                <td>{{.TotalBalance}}</td>
+                <td><code>{{.IPAddress}}</code></td>
+                <td>{{.LastSeen}}</td>
+                <td><a href="/admin/targets/{{.ID}}" class="btn small">جزئیات</a></td>
+            </tr>
+        {{else}}
+            <tr><td colspan="9" class="empty">هیچ دستگاهی نیست</td></tr>
+        {{end}}
+        </tbody>
+    </table>
+</div>
+{{end}}

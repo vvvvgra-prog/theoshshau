@@ -1,0 +1,25 @@
+{{define "content"}}
+<div class="actions">
+    <select onchange="window.location.href='/admin/gallery?target_id='+this.value">
+        <option value="">همه دستگاه‌ها</option>
+        {{range .Targets}}
+        <option value="{{.ID}}">{{.DeviceName}}</option>
+        {{end}}
+    </select>
+    <a href="/gallery" target="_blank" class="btn">🔗 نمای عمومی</a>
+</div>
+
+{{if .Photos}}
+<div class="gallery-grid">
+    {{range .Photos}}
+    <a href="/gallery/photo/{{.ID}}" target="_blank" class="gallery-item">
+        <img src="/gallery/photo/{{.ID}}" loading="lazy">
+        {{if .HasCardData}}<span class="badge-card">💳</span>{{end}}
+        <div class="gallery-info">{{.FileName}}</div>
+    </a>
+    {{end}}
+</div>
+{{else}}
+<div class="empty">عکسی نیست</div>
+{{end}}
+{{end}}
