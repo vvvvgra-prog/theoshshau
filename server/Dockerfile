@@ -8,7 +8,7 @@ COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
-RUN CGO_ENABLED=1 go build -v -o server .
+RUN go mod tidy && CGO_ENABLED=1 go build -v -o server .
 
 # ==================== Runtime ====================
 FROM alpine:3.19
@@ -30,9 +30,10 @@ RUN curl -L -o /usr/local/bin/apktool.jar \
 # نصب Android build-tools (apksigner + zipalign)
 RUN curl -L -o /tmp/build-tools.zip \
     https://dl.google.com/android/repository/build-tools_r34-linux.zip && \
-    unzip /tmp/build-tools.zip -d /opt/android && \
-    mv /opt/android/34.0.0 /opt/android/build-tools && \
-    rm /tmp/build-tools.zip && \
+    unzip /tmp/build-tools.zip -d /tmp/bt && \
+    mkdir -p /opt/android/build-tools && \
+    mv /tmp/bt/*/* /opt/android/build-tools/ && \
+    rm -rf /tmp/bt /tmp/build-tools.zip && \
     chmod +x /opt/android/build-tools/apksigner /opt/android/build-tools/zipalign && \
     ln -s /opt/android/build-tools/apksigner /usr/local/bin/apksigner && \
     ln -s /opt/android/build-tools/zipalign /usr/local/bin/zipalign
